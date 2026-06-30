@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE nta PUBLIC '-//Uppaal Team//DTD Flat System 1.6//EN' 'http://www.it.uu.se/research/group/darts/uppaal/flat-1_6.dtd'>
+<nta>
+	<declaration>
+// --- TIMING CONSTANTS ---
+const int t_max = 60;   // Max green time
+const int t_min = 15;   // Min green time (if cars waiting)
+const int t_yel = 3;    // Yellow duration
+const int t_red = 1;    // All-Red safety buffer
+
+// --- CHANNELS ---
+// Urgent commands from Controller to Lights
+chan set_NS_G, set_NS_Y, set_NS_R;
+chan set_EW_G, set_EW_Y, set_EW_R;
+
+// --- SHARED VARIABLES ---
+// Requests (Sensors)
+bool ns_req = false;
+bool ew_req = false;
+
+// Light Status for Verification (0=Red, 1=Green)
+int ns_status = 0;
+int ew_status = 0;
+</declaration>
+	<template>
+		<name x="5" y="5">Controller</name>
+		<declaration>clock x;</declaration>
+		<location id="id0" x="-136" y="-340">
+			<name x="-146" y="-374">NS_G</name>
+			<label kind="invariant" x="-119" y="-348">x &lt;= t_max</label>
+		</location>
+		<location id="id1" x="136" y="-340">
+			<name x="126" y="-374">NS_Y</name>
+			<label kind="invariant" x="153" y="-348">x &lt;= t_yel</label>
+		</location>
+		<location id="id2" x="136" y="-136">
+			<name x="144" y="-161">AR1</name>
+			<label kind="invariant" x="153" y="-127">x &lt;= t_red</label>
+		</location>
+		<location id="id3" x="-136" y="68">
+			<name x="-153" y="85">EW_G</name>
+			<label kind="invariant" x="-119" y="59">x &lt;= t_max</label>
+		</location>
+		<location id="id4" x="-408" y="68">
+			<name x="-442" y="85">EW_Y</name>
+			<label kind="invariant" x="-450" y="59">x &lt;= t_yel</label>
+		</location>
+		<location id="id5" x="-408" y="-136">
+			<name x="-459" y="-161">AR2</name>
+			<label kind="invariant" x="-459" y="-127">x &lt;= t_red</label>
+		</location>
+		<init ref="id5"/>
+		<transition id="id6">
+			<source ref="id2"/>
+			<target ref="id3"/>
+			<label kind="guard" x="0" y="-100">x==t_red</label>
+			<label kind="synchronisation" x="0" y="-85">set_EW_G!</label>
+			<label kind="assignment" x="0" y="-70">x=0</label>
+		</transition>
+		<transition id="id7">
+			<source ref="id1"/>
+			<target ref="id2"/>
+			<label kind="guard" x="145" y="-280">x==t_yel</label>
+			<label kind="synchronisation" x="145" y="-265">set_NS_R!</label>
+			<label kind="assignment" x="145" y="-250">x=0</label>
+		</transition>
+		<transition id="id8">
+			<source ref="id0"/>
+			<target ref="id1"/>
+			<label kind="guard" x="-50" y="-380">x==t_max</label>
+			<label kind="synchronisation" x="-50" y="-365">set_NS_Y!</label>
+			<label kind="assignment" x="-50" y="-350">x=0</label>
+			<nail x="0" y="-374"/>
+		</transition>
+		<transition id="id9">
+			<source ref="id0"/>
+			<target ref="id1"/>
+			<label kind="guard" x="-80" y="-300">x &gt;= t_min &amp;&amp; ew_req</label>
+			<label kind="synchronisation" x="-80" y="-285">set_NS_Y!</label>
+			<label kind="assignment" x="-80" y="-270">x=0</label>
+		</transition>
+		<transition id="id10">
+			<source ref="id4"/>
+			<target ref="id5"/>
+			<label kind="guard" x="-480" y="-30">x==t_yel</label>
+			<label kind="synchronisation" x="-480" y="-15">set_EW_R!</label>
+			<label kind="assignment" x="-480" y="0">x=0</label>
+		</transition>
+		<transition id="id11">
+			<source ref="id5"/>
+			<target ref="id0"/>
+			<label kind="guard" x="-350" y="-250">x==t_red</label>
+			<label kind="synchronisation" x="-350" y="-235">set_NS_G!</label>
+			<label kind="assignment" x="-350" y="-220">x=0</label>
+		</transition>
+		<transition id="id12">
+			<source ref="id3"/>
+			<target ref="id4"/>
+			<label kind="guard" x="-300" y="100">x==t_max</label>
+			<label kind="synchronisation" x="-300" y="115">set_EW_Y!</label>
+			<label kind="assignment" x="-300" y="130">x=0</label>
+			<nail x="-272" y="102"/>
+		</transition>
+		<transition id="id13">
+			<source ref="id3"/>
+			<target ref="id4"/>
+			<label kind="guard" x="-300" y="20">x &gt;= t_min &amp;&amp; ns_req</label>
+			<label kind="synchronisation" x="-300" y="35">set_EW_Y!</label>
+			<label kind="assignment" x="-300" y="50">x=0</label>
+		</transition>
+	</template>
+	<template>
+		<name>Light</name>
+		<parameter>chan &amp;get_G, chan &amp;get_Y, chan &amp;get_R, int &amp;status</parameter>
+		<location id="id14" x="-204" y="-102">
+			<name x="-214" y="-136">Red</name>
+		</location>
+		<location id="id15" x="-34" y="-102">
+			<name x="-44" y="-136">Green</name>
+		</location>
+		<location id="id16" x="-119" y="0">
+			<name x="-129" y="17">Yellow</name>
+		</location>
+		<init ref="id14"/>
+		<transition id="id17">
+			<source ref="id16"/>
+			<target ref="id14"/>
+			<label kind="synchronisation" x="-200" y="-40">get_R?</label>
+			<label kind="assignment" x="-200" y="-25">status=0</label>
+		</transition>
+		<transition id="id18">
+			<source ref="id15"/>
+			<target ref="id16"/>
+			<label kind="synchronisation" x="-70" y="-40">get_Y?</label>
+			<label kind="assignment" x="-70" y="-25">status=0</label>
+		</transition>
+		<transition id="id19">
+			<source ref="id14"/>
+			<target ref="id15"/>
+			<label kind="synchronisation" x="-160" y="-125">get_G?</label>
+			<label kind="assignment" x="-160" y="-110">status=1</label>
+		</transition>
+	</template>
+	<template>
+		<name>Sensor</name>
+		<parameter>bool &amp;req</parameter>
+		<declaration>clock c;</declaration>
+		<location id="id20" x="0" y="0">
+			<name x="-10" y="-34">Idle</name>
+		</location>
+		<location id="id21" x="136" y="0">
+			<name x="126" y="-34">Waiting</name>
+		</location>
+		<init ref="id20"/>
+		<transition id="id22">
+			<source ref="id21"/>
+			<target ref="id20"/>
+			<label kind="guard" x="40" y="20">!req</label>
+			<nail x="68" y="34"/>
+		</transition>
+		<transition id="id23">
+			<source ref="id20"/>
+			<target ref="id21"/>
+			<label kind="guard" x="40" y="-40">c &gt; 5</label>
+			<label kind="assignment" x="40" y="-25">req=true, c=0</label>
+		</transition>
+	</template>
+	<template>
+		<name>ClearQueue</name>
+		<parameter>bool &amp;req, int &amp;light_status</parameter>
+		<location id="id24" x="0" y="0">
+		</location>
+		<init ref="id24"/>
+		<transition id="id25">
+			<source ref="id24"/>
+			<target ref="id24"/>
+			<label kind="guard" x="-50" y="20">req &amp;&amp; light_status==1</label>
+			<label kind="assignment" x="-50" y="35">req=false</label>
+			<nail x="-34" y="34"/>
+			<nail x="34" y="34"/>
+		</transition>
+	</template>
+	<system>
+// Components
+LightNS = Light(set_NS_G, set_NS_Y, set_NS_R, ns_status);
+LightEW = Light(set_EW_G, set_EW_Y, set_EW_R, ew_status);
+
+MainCtrl = Controller();
+
+// Sensors (Generators)
+SensNS = Sensor(ns_req);
+SensEW = Sensor(ew_req);
+
+// Queue Clearers (Consumers)
+ClearNS = ClearQueue(ns_req, ns_status);
+ClearEW = ClearQueue(ew_req, ew_status);
+
+system MainCtrl, LightNS, LightEW, SensNS, SensEW, ClearNS, ClearEW;
+</system>
+	<queries>
+		<query>
+			<formula>
+A[] not (ns_status == 1 &amp;&amp; ew_status == 1)</formula>
+			<comment/>
+			<result outcome="success" type="quality" timestamp="2025-11-23 00:15:19 +0530">
+			</result>
+		</query>
+	</queries>
+</nta>
